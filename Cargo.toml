@@ -1,6 +1,6 @@
 [package]
 name = "vwbackup"
-version = "1.4.0"
+version = "2.0.0"
 edition = "2021"
 rust-version = "1.80"
 description = "Vaultwarden encrypted backup for fnOS (Rust rewrite of vw-backup-fnos)"
