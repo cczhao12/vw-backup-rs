@@ -1,0 +1,55 @@
+[package]
+name = "vwbackup"
+version = "1.4.0"
+edition = "2021"
+rust-version = "1.80"
+description = "Vaultwarden encrypted backup for fnOS (Rust rewrite of vw-backup-fnos)"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "vwbackup"
+path = "src/main.rs"
+
+[features]
+default = []
+# 编译期剔除全部 Cloudflare R2 / rclone / 失败通知逻辑，仅保留纯本地备份（对应原版 -tags lite）
+lite = []
+
+[dependencies]
+aes = "0.8.4"
+axum = "0.8.9"
+base64 = "0.22.1"
+cbc = { version = "0.1.2", features = ["alloc"] }
+chrono = { version = "0.4.46", default-features = false, features = ["clock", "std"] }
+flate2 = "1.0"
+pbkdf2 = { version = "0.12.2", default-features = false, features = ["hmac"] }
+percent-encoding = "2.3.2"
+rand = "0.8.8"
+regex = "1.13.2"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sha2 = "0.10.9"
+tar = "0.4"
+tempfile = "3.27.0"
+tokio = { version = "1.55.0", features = [
+    "rt-multi-thread",
+    "macros",
+    "net",
+    "time",
+    "signal",
+    "process",
+    "sync",
+    "fs",
+    "io-util",
+] }
+
+[dev-dependencies]
+tower = { version = "0.5.3", features = ["util"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
