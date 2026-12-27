@@ -134,9 +134,14 @@ h2{font-size:13px;font-weight:600;margin:0;color:var(--ink)}
         <div class="tl" id="timeline">加载中…</div>
       </section>
 
-      <section class="card">
-        <div class="card-head"><h2>环境检查</h2></div>
+      <section class="card" id="toolsCard">
+        <div class="card-head">
+          <h2>环境检查</h2>
+          <button class="btn ghost sm fold" id="toolsFold" type="button" aria-expanded="false" title="折叠 / 展开"><span class="chev">▾</span></button>
+        </div>
+        <div class="card-body">
         <div class="tools" id="tools"></div>
+        </div>
       </section>
     </aside>
 
@@ -547,8 +552,8 @@ async function loadLogs() {
   } catch (_) {}
 }
 
-// 「配置」「备份密码」卡片可折叠（记忆到 localStorage）
-function makeFold(cardId, btnId, key) {
+// 「配置」「备份密码」卡片可折叠（记忆到 localStorage）；「环境检查」默认折叠
+function makeFold(cardId, btnId, key, defaultCollapsed) {
   const card = $(cardId), btn = $(btnId);
   if (!card || !btn) return;
   const apply = (c) => {
@@ -556,8 +561,11 @@ function makeFold(cardId, btnId, key) {
     btn.classList.toggle('is-collapsed', c);
     btn.setAttribute('aria-expanded', c ? 'false' : 'true');
   };
-  let c = false;
-  try { c = localStorage.getItem(key) === '1'; } catch (_) {}
+  let c = !!defaultCollapsed;
+  try {
+    const saved = localStorage.getItem(key);
+    if (saved !== null) c = saved === '1';
+  } catch (_) {}
   apply(c);
   btn.onclick = () => {
     c = !c;
@@ -565,8 +573,9 @@ function makeFold(cardId, btnId, key) {
     try { localStorage.setItem(key, c ? '1' : '0'); } catch (_) {}
   };
 }
-makeFold('cfgCard', 'cfgFold', 'vw-cfg-fold');
-makeFold('passCard', 'passFold', 'vw-pass-fold');
+makeFold('cfgCard', 'cfgFold', 'vw-cfg-fold', false);
+makeFold('passCard', 'passFold', 'vw-pass-fold', false);
+makeFold('toolsCard', 'toolsFold', 'vw-tools-fold', true);
 refresh();
 timer = setInterval(() => { if (!document.hidden) refresh(); }, 4000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });

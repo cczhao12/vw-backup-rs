@@ -103,6 +103,11 @@ h2{font-size:13px;font-weight:600;margin:0;color:var(--ink)}
 .f input,.f select{width:100%;border:1px solid var(--border);border-radius:10px;padding:7px 10px;font-size:13px;background:var(--card);color:var(--ink);outline:none;font-family:inherit}
 .f input:focus,.f select:focus{border-color:var(--pri)}
 .saveMsg{font-size:12px}
+/* 测试连接结果（就地显示在总览） */
+.testmsg{display:none;font-size:12px;line-height:1.5;border-radius:10px;padding:7px 11px;margin-top:10px;word-break:break-all}
+.testmsg.run{display:block;background:var(--bg);border:1px solid var(--border);color:var(--muted)}
+.testmsg.ok{display:block;background:var(--ok-bg);border:1px solid #bbf7d0;color:#14532d}
+.testmsg.err{display:block;background:var(--err-bg);border:1px solid #fecaca;color:#7f1d1d}
 /* 折叠按钮 */
 .fold{padding:4px 10px;font-size:12px;line-height:1.2}
 .fold .chev{display:inline-block;transition:transform .2s}
@@ -147,9 +152,14 @@ h2{font-size:13px;font-weight:600;margin:0;color:var(--ink)}
         <div class="remoteHint" id="remoteHint"></div>
       </section>
 
-      <section class="card">
-        <div class="card-head"><h2>环境检查</h2></div>
+      <section class="card" id="toolsCard">
+        <div class="card-head">
+          <h2>环境检查</h2>
+          <button class="btn ghost sm fold" id="toolsFold" type="button" aria-expanded="false" title="折叠 / 展开"><span class="chev">▾</span></button>
+        </div>
+        <div class="card-body">
         <div class="tools" id="tools"></div>
+        </div>
       </section>
     </aside>
 
@@ -178,6 +188,7 @@ h2{font-size:13px;font-weight:600;margin:0;color:var(--ink)}
               <button class="btn" id="btnBackup">立即备份</button>
               <button class="btn teal" id="btnTest">测试连接</button>
             </div>
+            <div class="testmsg" id="testMsg"></div>
             <div class="stat"><span class="k">定时计划</span><span class="v" id="sSched">—</span></div>
           </div>
         </div>
@@ -214,7 +225,6 @@ h2{font-size:13px;font-weight:600;margin:0;color:var(--ink)}
         </div>
         <div class="actions" style="margin-top:12px">
           <button class="btn" id="btnSave">保存配置</button>
-          <button class="btn teal" id="btnTest2">测试连接</button>
           <span class="muted saveMsg" id="saveMsg"></span>
         </div>
         </div>
@@ -540,7 +550,13 @@ $('btnSave').onclick = async () => {
   }
 };
 
-async function runTest(btn, msgEl) {
+// 测试连接：结果就地显示在总览（不占用配置区的保存提示）
+async function runTest() {
+  const m = $('testMsg');
+  const btn = $('btnTest');
+  m.className = 'testmsg run';
+  m.textContent = '正在测试 R2 连接…';
+  btn.disabled = true;
   const body = {
     container: $('cContainer').value.trim(),
     containerDataDir: $('cDataDir').value.trim(),
@@ -551,19 +567,18 @@ async function runTest(btn, msgEl) {
     secretAccessKey: $('cSk').value.trim(),
     endpoint: $('cEndpoint').value.trim(),
   };
-  msgEl.textContent = '测试中…';
-  msgEl.style.color = 'var(--muted)';
   try {
     const r = await post('/api/test', body);
-    msgEl.textContent = '连接成功，桶 ' + r.bucket + ' 可用';
-    msgEl.style.color = 'var(--ok)';
+    m.className = 'testmsg ok';
+    m.textContent = '✓ ' + (r.message || ('连接成功，桶 ' + r.bucket + ' 可用')) + (r.created ? '（桶已自动创建）' : '');
   } catch (e) {
-    msgEl.textContent = e.message;
-    msgEl.style.color = 'var(--err)';
+    m.className = 'testmsg err';
+    m.textContent = '✗ ' + e.message;
+  } finally {
+    btn.disabled = false;
   }
 }
-$('btnTest').onclick = () => runTest($('btnTest'), $('saveMsg'));
-$('btnTest2').onclick = () => runTest($('btnTest2'), $('saveMsg'));
+$('btnTest').onclick = runTest;
 
 function syncFreqRows() {
   const f = $('cFreq').value;
@@ -630,8 +645,8 @@ async function loadLogs() {
   } catch (_) {}
 }
 
-// 「配置」「备份密码」卡片可折叠（记忆到 localStorage）
-function makeFold(cardId, btnId, key) {
+// 「配置」「备份密码」卡片可折叠（记忆到 localStorage）；「环境检查」默认折叠
+function makeFold(cardId, btnId, key, defaultCollapsed) {
   const card = $(cardId), btn = $(btnId);
   if (!card || !btn) return;
   const apply = (c) => {
@@ -639,8 +654,11 @@ function makeFold(cardId, btnId, key) {
     btn.classList.toggle('is-collapsed', c);
     btn.setAttribute('aria-expanded', c ? 'false' : 'true');
   };
-  let c = false;
-  try { c = localStorage.getItem(key) === '1'; } catch (_) {}
+  let c = !!defaultCollapsed;
+  try {
+    const saved = localStorage.getItem(key);
+    if (saved !== null) c = saved === '1';
+  } catch (_) {}
   apply(c);
   btn.onclick = () => {
     c = !c;
@@ -648,8 +666,9 @@ function makeFold(cardId, btnId, key) {
     try { localStorage.setItem(key, c ? '1' : '0'); } catch (_) {}
   };
 }
-makeFold('cfgCard', 'cfgFold', 'vw-cfg-fold');
-makeFold('passCard', 'passFold', 'vw-pass-fold');
+makeFold('cfgCard', 'cfgFold', 'vw-cfg-fold', false);
+makeFold('passCard', 'passFold', 'vw-pass-fold', false);
+makeFold('toolsCard', 'toolsFold', 'vw-tools-fold', true);
 
 refresh();
 timer = setInterval(() => { if (!document.hidden) refresh(); }, 4000);
