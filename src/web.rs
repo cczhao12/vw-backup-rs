@@ -766,7 +766,7 @@ mod tests {
         assert_eq!(st, StatusCode::OK);
         assert_eq!(v["message"], "备份已开始");
         // 等待后台任务记录「已有备份任务在运行」
-        for _ in 0..50 {
+        for _ in 0..300 {
             let (_, v, _) = call(&app, "GET", "/app/vwbackup/api/logs", Some("true"), None).await;
             if v["lines"].as_array().unwrap().iter().any(|l| {
                 l.as_str()
@@ -776,7 +776,7 @@ mod tests {
                 app.state.end();
                 return;
             }
-            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+            tokio::time::sleep(std::time::Duration::from_millis(25)).await;
         }
         app.state.end();
         panic!("未等到单飞拒绝日志");

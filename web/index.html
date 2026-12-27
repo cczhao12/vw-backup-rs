@@ -103,6 +103,11 @@ h2{font-size:13px;font-weight:600;margin:0;color:var(--ink)}
 .f input,.f select{width:100%;border:1px solid var(--border);border-radius:10px;padding:7px 10px;font-size:13px;background:var(--card);color:var(--ink);outline:none;font-family:inherit}
 .f input:focus,.f select:focus{border-color:var(--pri)}
 .saveMsg{font-size:12px}
+/* 折叠按钮 */
+.fold{padding:4px 10px;font-size:12px;line-height:1.2}
+.fold .chev{display:inline-block;transition:transform .2s}
+.fold.is-collapsed .chev{transform:rotate(-90deg)}
+.card.collapsed .card-body{display:none}
 /* 工具 */
 .tools{display:flex;flex-wrap:wrap;gap:8px}
 .tool{border:1px solid var(--border);border-radius:12px;padding:6px 10px;font-size:11.5px;min-width:96px}
@@ -183,7 +188,11 @@ h2{font-size:13px;font-weight:600;margin:0;color:var(--ink)}
       </section>
 
       <section class="card" id="cfgCard">
-        <div class="card-head"><h2>配置</h2></div>
+        <div class="card-head">
+          <h2>配置</h2>
+          <button class="btn ghost sm fold" id="cfgFold" type="button" aria-expanded="true" title="折叠 / 展开"><span class="chev">▾</span></button>
+        </div>
+        <div class="card-body">
         <div class="fields">
           <div class="f"><label>容器名</label><input type="text" id="cContainer"></div>
           <div class="f"><label>容器内数据目录</label><input type="text" id="cDataDir"></div>
@@ -208,10 +217,15 @@ h2{font-size:13px;font-weight:600;margin:0;color:var(--ink)}
           <button class="btn teal" id="btnTest2">测试连接</button>
           <span class="muted saveMsg" id="saveMsg"></span>
         </div>
+        </div>
       </section>
 
-      <section class="card">
-        <div class="card-head"><h2>备份密码</h2></div>
+      <section class="card" id="passCard">
+        <div class="card-head">
+          <h2>备份密码</h2>
+          <button class="btn ghost sm fold" id="passFold" type="button" aria-expanded="true" title="折叠 / 展开"><span class="chev">▾</span></button>
+        </div>
+        <div class="card-body">
         <p class="muted note">加密备份包用的密码（与 Vaultwarden 主密码无关）。改密码只影响之后新建的备份，旧备份仍用旧密码。</p>
         <div class="fields">
           <div class="f"><label>新密码</label><input type="password" id="cPass1" autocomplete="new-password" placeholder="至少 8 位"></div>
@@ -221,6 +235,7 @@ h2{font-size:13px;font-weight:600;margin:0;color:var(--ink)}
           <button class="btn" id="btnSetPass">设置备份密码</button>
           <button class="btn ghost" id="btnPass">查看加密口令</button>
           <span class="muted saveMsg" id="passMsg"></span>
+        </div>
         </div>
       </section>
 
@@ -614,6 +629,27 @@ async function loadLogs() {
     }).join('\n');
   } catch (_) {}
 }
+
+// 「配置」「备份密码」卡片可折叠（记忆到 localStorage）
+function makeFold(cardId, btnId, key) {
+  const card = $(cardId), btn = $(btnId);
+  if (!card || !btn) return;
+  const apply = (c) => {
+    card.classList.toggle('collapsed', c);
+    btn.classList.toggle('is-collapsed', c);
+    btn.setAttribute('aria-expanded', c ? 'false' : 'true');
+  };
+  let c = false;
+  try { c = localStorage.getItem(key) === '1'; } catch (_) {}
+  apply(c);
+  btn.onclick = () => {
+    c = !c;
+    apply(c);
+    try { localStorage.setItem(key, c ? '1' : '0'); } catch (_) {}
+  };
+}
+makeFold('cfgCard', 'cfgFold', 'vw-cfg-fold');
+makeFold('passCard', 'passFold', 'vw-pass-fold');
 
 refresh();
 timer = setInterval(() => { if (!document.hidden) refresh(); }, 4000);
